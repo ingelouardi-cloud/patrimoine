@@ -40,6 +40,14 @@ EJS_TPL = 'template_0xxr7zr'
 # UTILITAIRES
 # ═══════════════════════════════════════════════
 
+def parse_date(d):
+    """Date 'AAAA-MM-JJ' ou 'JJ/MM/AAAA' → datetime (None si illisible)."""
+    d = str(d or '').strip()[:10]
+    for f in ('%Y-%m-%d', '%d/%m/%Y'):
+        try: return datetime.strptime(d, f)
+        except ValueError: pass
+    return None
+
 def fmt_date(d):
     try: return datetime.strptime(d,'%Y-%m-%d').strftime('%d/%m/%Y')
     except: return d
@@ -107,21 +115,18 @@ def quittances_html(loc, devise='EUR'):
     now = datetime.now()
     ds = devise
     periods = []
-    for h in loc.get('contrats_historique', []):
-        try:
-            periods.append({
-                'start': datetime.strptime(h['date_debut'],'%Y-%m-%d').replace(day=1),
-                'end': datetime.strptime(h['date_fin'],'%Y-%m-%d'),
-                'loyer': h.get('loyer', loc['loyer']),
-                'charges': h.get('charges', loc['charges'])
-            })
-        except: pass
-    try:
-        periods.append({
-            'start': datetime.strptime(loc['date_debut'],'%Y-%m-%d').replace(day=1),
-            'end': fin_location(loc) or now, 'loyer': loc['loyer'], 'charges': loc['charges']
-        })
-    except: pass
+    for h in loc.get('contrats_historique') or []:
+        hs, he = parse_date(h.get('date_debut')), parse_date(h.get('date_fin'))
+        if hs and he:
+            periods.append({'start': hs.replace(day=1), 'end': he,
+                            'loyer': h.get('loyer', loc.get('loyer', 0)), 'charges': h.get('charges', loc.get('charges', 0))})
+    # Début des quittances : date d'entrée dans le logement (comme le contrat), sinon début du bail
+    start = parse_date(loc.get('date_entree')) or parse_date(loc.get('date_debut'))
+    if start:
+        periods.append({'start': start.replace(day=1), 'end': fin_location(loc) or now,
+                        'loyer': loc.get('loyer', 0), 'charges': loc.get('charges', 0)})
+    else:
+        print(f"⚠️  Quittances : date d'entrée illisible pour {loc.get('nom', '?')} ({loc.get('date_entree') or loc.get('date_debut')!r})")
 
     seen = set()
     for p in periods:
