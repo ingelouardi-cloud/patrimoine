@@ -1,19 +1,13 @@
 [
   {
-    "nom": "JARIDA",
-    "prenom": "Amine",
-    "slug": "jarida-amine",
-    "portal_url": "https://ingelouardi-cloud.github.io/patrimoine/public/jarida-amine.html"
-  },
-  {
     "nom": "OUASSOUR",
     "prenom": "HASSAN",
     "slug": "ouassour-hassan",
     "portal_url": "https://ingelouardi-cloud.github.io/patrimoine/public/ouassour-hassan.html"
   },
   {
-    "nom": "SKIN",
-    "prenom": "EXPERTS",
+    "nom": "SKIN EXPERTS",
+    "prenom": "",
     "slug": "skin-experts",
     "portal_url": "https://ingelouardi-cloud.github.io/patrimoine/public/skin-experts.html"
   },
@@ -22,6 +16,18 @@
     "prenom": "Soufiane",
     "slug": "ait-mbarek-soufiane",
     "portal_url": "https://ingelouardi-cloud.github.io/patrimoine/public/ait-mbarek-soufiane.html"
+  },
+  {
+    "nom": "MACHMOUM",
+    "prenom": "Yassine",
+    "slug": "machmoum-yassine",
+    "portal_url": "https://ingelouardi-cloud.github.io/patrimoine/public/machmoum-yassine.html"
+  },
+  {
+    "nom": "JARIDA",
+    "prenom": "Amine",
+    "slug": "jarida-amine",
+    "portal_url": "https://ingelouardi-cloud.github.io/patrimoine/public/jarida-amine.html"
   },
   {
     "nom": "MESBAH",
