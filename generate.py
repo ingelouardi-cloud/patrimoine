@@ -6,6 +6,7 @@ try:
 except ImportError:
     sys.exit("Module 'cryptography' manquant : pip3 install cryptography")
 from datetime import datetime
+import calendar
 from pathlib import Path
 
 DIR = Path(__file__).parent
@@ -39,6 +40,67 @@ EJS_TPL = 'template_0xxr7zr'
 # ═══════════════════════════════════════════════
 # UTILITAIRES
 # ═══════════════════════════════════════════════
+
+# Quittance France complète (loi n° 89-462 du 6 juillet 1989, art. 21) — même modèle que l'ancien portail.
+# Données de la page dans _QD (bailleur, locataire, bien, paiements) ; montants du mois passés par le bouton.
+QPDF_FR_JS = r"""
+function _qpdf(mois,deb,fin,loyer,charges){try{
+  var Q=_QD,d=new jspdf.jsPDF(),y=20;
+  loyer=+(loyer!=null?loyer:Q.loyer);charges=+(charges!=null?charges:Q.charges);var total=loyer+charges;
+  var mk=deb.slice(6,10)+'-'+deb.slice(3,5);
+  var pay=(Q.paiements||{})[mk]||('05/'+deb.slice(3,5)+'/'+deb.slice(6,10));
+  var ref='Q-'+mk.replace('-','')+'-'+Q.nom.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase();
+  function fmt(n){return Number(n).toLocaleString('fr-FR').replace(/\s/g,' ')+',00 EUR';}
+  d.setFontSize(18);d.setFont('helvetica','bold');d.text('QUITTANCE DE LOYER',105,y,{align:'center'});y+=8;
+  d.setFontSize(10);d.setFont('helvetica','normal');d.setTextColor(100);
+  d.text('Loi du 6 juillet 1989 - Article 21',105,y,{align:'center'});y+=6;
+  d.text('Réf : '+ref,196,y,{align:'right'});y+=14;
+  function section(t){d.setTextColor(0);d.setFont('helvetica','bold');d.setFontSize(11);d.text(t,14,y);y+=2;d.setDrawColor(200);d.setLineWidth(0.3);d.line(14,y,196,y);y+=5;d.setFont('helvetica','normal');d.setFontSize(10);}
+  function row(l,v){var ls=d.splitTextToSize(String(v),120);d.setTextColor(90);d.text(l,14,y);d.setTextColor(0);d.setFont('helvetica','bold');d.text(ls,196,y,{align:'right'});d.setFont('helvetica','normal');y+=5*ls.length;}
+  section('BAILLEUR (PROPRIÉTAIRE)');row('Nom, Prénom',Q.bailleur);row('Adresse',Q.adr_bailleur);y+=5;
+  section('LOCATAIRE');row('Nom, Prénom',Q.nom);y+=5;
+  section('DÉSIGNATION DU LOGEMENT');row('Adresse du bien',Q.adr_bien);row('Type',Q.type);row('Période','du '+deb+' au '+fin);y+=7;
+  var c1=d.splitTextToSize('Je soussigné, '+Q.bailleur+', bailleur du logement désigné ci-dessus, déclare avoir reçu de '+Q.nom+', locataire, la somme de :',182);
+  d.text(c1,14,y);y+=c1.length*5+6;
+  d.setDrawColor(0);d.setLineWidth(1);d.rect(35,y-2,140,22);d.setFontSize(24);d.setFont('helvetica','bold');d.text(fmt(total),105,y+12,{align:'center'});y+=26;
+  d.setFontSize(9);d.setFont('helvetica','normal');d.setTextColor(90);
+  d.text('Loyer : '+fmt(loyer)+'   |   Provision charges : '+fmt(charges)+'   |   Total : '+fmt(total),105,y,{align:'center'});y+=10;
+  d.setTextColor(0);d.setFontSize(10);
+  var c2=d.splitTextToSize('au titre du loyer et des charges du logement pour la période du '+deb+' au '+fin+'.',182);d.text(c2,14,y);y+=c2.length*5+8;
+  section('DÉTAIL DU RÈGLEMENT');
+  d.text('Loyer (hors charges)',14,y);d.text(fmt(loyer),196,y,{align:'right'});y+=5;
+  d.text('Provision pour charges',14,y);d.text(fmt(charges),196,y,{align:'right'});y+=2;
+  d.setDrawColor(0);d.setLineWidth(0.4);d.line(14,y,196,y);y+=5;d.setFont('helvetica','bold');
+  d.text('Total réglé',14,y);d.text(fmt(total),196,y,{align:'right'});y+=6;d.setFont('helvetica','normal');
+  row('Mode de paiement','Virement bancaire');row('Date du paiement',pay);y+=5;
+  var r=d.splitTextToSize('Cette quittance annule tous les reçus qui auraient pu être établis précédemment en cas de paiement partiel du montant ci-dessus. Elle est délivrée sous réserve du paiement effectif des sommes sus-indiquées. Elle ne préjuge pas des sommes restant éventuellement dues au titre des loyers précédents.',182);
+  d.setFontSize(8);d.setTextColor(100);d.text(r,14,y);y+=r.length*4+8;d.setTextColor(0);
+  d.setDrawColor(200);d.setLineWidth(0.3);d.line(14,y,196,y);y+=8;
+  d.setFontSize(9);d.setFont('helvetica','bold');d.text('LE BAILLEUR',14,y);d.text('LE LOCATAIRE',120,y);y+=6;
+  d.setFont('helvetica','normal');d.setFontSize(10);d.text(Q.bailleur,14,y);d.text(Q.nom,120,y);y+=8;
+  d.setFontSize(9);d.text('Fait à Évry, le '+new Date().toLocaleDateString('fr-FR'),14,y);y+=14;
+  d.setFontSize(7);d.setTextColor(130);
+  var lg=d.splitTextToSize('Document établi conformément à la loi n° 89-462 du 6 juillet 1989 (article 21) tendant à améliorer les rapports locatifs. Le bailleur est tenu de transmettre gratuitement une quittance au locataire qui en fait la demande. Conservation recommandée : 3 ans minimum après départ du logement.',182);
+  d.text(lg,14,Math.max(y,280-lg.length*3.5));
+  d.save('Quittance_'+mois.replace(/ /g,'_')+'_'+Q.nom.replace(/ /g,'_')+'.pdf');
+}catch(e){alert(e.message)}}
+"""
+
+def qdata_fr(loc, nom, prenom):
+    """Données de la quittance France (sans CIN/téléphone/naissance)."""
+    pays = {}
+    for p in loc.get('paiements') or []:
+        dt = parse_date(p.get('date'))
+        if p.get('mois') and dt: pays[p['mois']] = dt.strftime('%d/%m/%Y')
+    bien = loc.get('bien', 'EVRY')
+    evry = 'evry' in str(bien).lower()
+    return json.dumps({
+        'bailleur': 'EL OUARDI Yassine', 'adr_bailleur': '3 Allée du Pourquoi Pas, 91000 Évry',
+        'nom': f'{str(nom).upper()} {prenom}'.strip(),
+        'adr_bien': loc.get('adresse') if not evry and loc.get('adresse') else ('3 Allée du Pourquoi Pas, 91000 Évry' if evry else bien),
+        'type': 'Chambre meublée en colocation' if evry else 'Logement',
+        'loyer': loc.get('loyer', 0) or 0, 'charges': loc.get('charges', 0) or 0, 'paiements': pays,
+    }, ensure_ascii=False).replace('</', '<\\/')
 
 def parse_date(d):
     """Date 'AAAA-MM-JJ' ou 'JJ/MM/AAAA' → datetime (None si illisible)."""
@@ -138,8 +200,8 @@ def quittances_html(loc, devise='EUR'):
                 seen.add(key)
                 ml = MOIS_FR[cur.month-1]+' '+str(cur.year)
                 deb = f'01/{cur.month:02d}/{cur.year}'
-                fin = f'{28 if cur.month==2 else 30}/{cur.month:02d}/{cur.year}'
-                rows += f'<tr style="border-bottom:1px solid #2a3655"><td style="padding:8px;font-weight:600">{ml}</td><td style="text-align:right;padding:8px">{loyer} {ds}</td><td style="text-align:right;padding:8px">{charges} {ds}</td><td style="text-align:right;padding:8px;font-weight:700;color:#fbbf24">{total} {ds}</td><td style="text-align:center;padding:8px"><button onclick="_qpdf(\'{ml}\',\'{deb}\',\'{fin}\')" style="background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:.72rem;cursor:pointer">PDF</button></td></tr>'
+                fin = f'{calendar.monthrange(cur.year, cur.month)[1]:02d}/{cur.month:02d}/{cur.year}'
+                rows += f'<tr style="border-bottom:1px solid #2a3655"><td style="padding:8px;font-weight:600">{ml}</td><td style="text-align:right;padding:8px">{loyer} {ds}</td><td style="text-align:right;padding:8px">{charges} {ds}</td><td style="text-align:right;padding:8px;font-weight:700;color:#fbbf24">{total} {ds}</td><td style="text-align:center;padding:8px"><button onclick="_qpdf(\'{ml}\',\'{deb}\',\'{fin}\',{loyer},{charges})" style="background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:.72rem;cursor:pointer">PDF</button></td></tr>'
             cur = cur.replace(year=cur.year+1, month=1) if cur.month==12 else cur.replace(month=cur.month+1)
     return rows
 
@@ -457,6 +519,7 @@ def gen_portal_france(loc, known_pins):
     dd_fmt, df_fmt = fmt_date(loc['date_debut']), fmt_date(loc['date_fin'])
     bail_url = copy_bail(loc, s)
     q = quittances_html(loc, 'EUR')
+    qd = qdata_fr(loc, nom, prenom)
     sig_active = 'true' if loc.get('signature_active', True) else 'false'
 
     # Documents section
@@ -467,7 +530,7 @@ def gen_portal_france(loc, known_pins):
     docs += f'<div id="comment-zone" style="display:none;margin-top:10px"><textarea id="comment-text" rows="3" placeholder="Decrivez les modifications souhaitees..." style="width:100%;background:#0b0f19;color:#e2e8f0;border:1px solid #2a3655;border-radius:8px;padding:10px;font-size:.82rem;resize:vertical"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button onclick="_envoyerCommentaire()" style="background:#f59e0b;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:.78rem;cursor:pointer;font-weight:600">\U0001f4e8 Envoyer</button><button onclick="document.getElementById(\'comment-zone\').style.display=\'none\'" style="background:#334155;color:#e2e8f0;border:none;border-radius:6px;padding:6px 14px;font-size:.78rem;cursor:pointer">Annuler</button></div></div>'
     docs += '</div>'
     # Anciens contrats
-    for i, c in enumerate(reversed(loc.get('contrats_historique', []))):
+    for i, c in enumerate(reversed(loc.get('contrats_historique') or [])):
         c_deb, c_fin = fmt_date(c.get('date_debut','?')), fmt_date(c.get('date_fin','?'))
         c_total = c.get('loyer',0)+c.get('charges',0)
         docs += f'<div style="display:flex;align-items:center;gap:10px;padding:10px;background:#1a2236;border-radius:8px;border-left:3px solid #64748b"><span style="font-size:1.2rem">\U0001f4c4</span><div style="flex:1"><div style="font-weight:600;font-size:.82rem;color:#94a3b8">Ancien contrat #{len(loc.get("contrats_historique",[]))-i}</div><div style="font-size:.7rem;color:#64748b">Du {c_deb} au {c_fin} \u2014 {c_total} \u20ac/mois</div></div><a href="#" onclick="_openPdf();return false" style="background:#64748b;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:.75rem;cursor:pointer;text-decoration:none;font-weight:600">\U0001f4e5 PDF</a></div>'
@@ -496,7 +559,8 @@ function _contratPDF(){{
   var w=window.open('','_blank');
   if(w){{w.document.write(html);w.document.close();}}
 }}
-function _qpdf(mois,deb,fin){{try{{var d=new jspdf.jsPDF();var y=20;d.setFontSize(18);d.setFont('helvetica','bold');d.text('QUITTANCE DE LOYER',105,y,{{align:'center'}});y+=12;d.setFont('helvetica','normal');d.setFontSize(10);d.text('Bailleur: EL OUARDI Yassine',14,y);y+=5;d.text('Locataire: {nom} {prenom}',14,y);y+=5;d.text('Periode: du '+deb+' au '+fin,14,y);y+=10;d.setDrawColor(0);d.setLineWidth(1);d.rect(35,y,140,20);d.setFontSize(22);d.setFont('helvetica','bold');d.text('{total} EUR',105,y+14,{{align:'center'}});y+=28;d.setFontSize(9);d.setFont('helvetica','normal');d.text('Loyer: {loyer} EUR | Charges: {charges} EUR',14,y);y+=10;d.text('Fait a Evry, le '+new Date().toLocaleDateString('fr-FR'),14,y);d.save('Quittance_'+mois.replace(/ /g,'_')+'_{nom}.pdf')}}catch(e){{alert(e.message)}}}}'''
+var _QD={qd};
+{QPDF_FR_JS}'''
 
     html = f'''<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portail - {nom}</title>
 <script src="https://cdn.tailwindcss.com"></script><script src="https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
@@ -544,7 +608,7 @@ def gen_portal_maroc(loc, known_pins):
     docs += f'<div style="margin-top:8px;font-size:.75rem;color:#64748b">\U0001f4dd التوقيع أمام التصديق / Signature devant la l\u00e9galisation marocaine</div>'
     docs += '</div>'
     # Anciens contrats
-    for i, c in enumerate(reversed(loc.get('contrats_historique', []))):
+    for i, c in enumerate(reversed(loc.get('contrats_historique') or [])):
         c_deb, c_fin = fmt_date(c.get('date_debut','?')), fmt_date(c.get('date_fin','?'))
         c_total = c.get('loyer',0)+c.get('charges',0)
         docs += f'<div style="display:flex;align-items:center;gap:10px;padding:10px;background:#1a2236;border-radius:8px;border-left:3px solid #64748b"><span style="font-size:1.2rem">\U0001f4c4</span><div style="flex:1"><div style="font-weight:600;font-size:.82rem;color:#94a3b8">عقد قديم #{len(loc.get("contrats_historique",[]))-i}</div><div style="font-size:.7rem;color:#64748b">{c_deb} \u2014 {c_fin} \u2014 {c_total} MAD</div></div></div>'
