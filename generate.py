@@ -86,6 +86,11 @@ function _qpdf(mois,deb,fin,loyer,charges){try{
 }catch(e){alert(e.message)}}
 """
 
+def _js(v):
+    """Echappe une valeur pour l'inserer dans une chaine JS entre apostrophes ('...')."""
+    return (str(v).replace('\\', '\\\\').replace("'", "\\x27").replace('"', '\\x22')
+            .replace('<', '\\x3c').replace('>', '\\x3e').replace('\n', '\\n').replace('\r', ''))
+
 def qdata_fr(loc, nom, prenom):
     """Données de la quittance France (sans CIN/téléphone/naissance)."""
     pays = {}
@@ -548,10 +553,10 @@ var _BAIL_B64='{bail_html_b64}';
 var _EJS_KEY='{EJS_KEY}';var _EJS_SVC='{EJS_SVC}';var _EJS_TPL='{EJS_TPL}';
 try{{emailjs.init({{publicKey:_EJS_KEY}})}}catch(e){{}}
 function _sendEmail(s,b){{try{{emailjs.send(_EJS_SVC,_EJS_TPL,{{subject:s,message:b,to_email:'ing.elouardi@gmail.com'}})}}catch(e){{}}}}
-function _showSignedState(ds,ts){{var b=document.getElementById('sign-badge');b.textContent='\\u2714 Sign\u00e9 '+ds;b.style.background='rgba(16,185,129,.2)';b.style.color='#10b981';var a=document.getElementById('sign-actions');a.innerHTML='<div style="padding:8px 12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;font-size:.82rem;color:#10b981">\\u2714 Contrat sign\u00e9 le '+ds+' \u00e0 '+ts+' par {nom} {prenom}</div>';}}
-function _checkSignedOnLoad(){{var sg=localStorage.getItem('contrat_signe_{nom}');if(sg){{var sd=new Date(sg);_showSignedState(sd.toLocaleDateString('fr-FR'),sd.toLocaleTimeString('fr-FR',{{hour:'2-digit',minute:'2-digit'}}))}}else if(!_SIG_ACTIVE){{var btn=document.getElementById('btn-signer');if(btn){{btn.disabled=true;btn.style.opacity='.4'}}}}}}
-function _signerContrat(){{if(localStorage.getItem('contrat_signe_{nom}'))return;if(!_SIG_ACTIVE){{alert('Signature non activ\u00e9e');return}}if(!confirm('Signer le contrat ?\\n{nom} {prenom}\\n{dd_fmt} au {df_fmt}\\n{total} \u20ac/mois'))return;var now=new Date();var ds=now.toLocaleDateString('fr-FR');var ts=now.toLocaleTimeString('fr-FR',{{hour:'2-digit',minute:'2-digit'}});localStorage.setItem('contrat_signe_{nom}',now.toISOString());_showSignedState(ds,ts);_sendEmail('Contrat sign\u00e9 - {nom}','{nom} {prenom} a sign\u00e9 le '+ds);_contratPDF()}}
-function _envoyerCommentaire(){{var t=document.getElementById('comment-text').value.trim();if(!t)return;document.getElementById('comment-zone').style.display='none';_sendEmail('Commentaire contrat - {nom}','{nom}: '+t)}}
+function _showSignedState(ds,ts){{var b=document.getElementById('sign-badge');b.textContent='\\u2714 Sign\u00e9 '+ds;b.style.background='rgba(16,185,129,.2)';b.style.color='#10b981';var a=document.getElementById('sign-actions');a.innerHTML='<div style="padding:8px 12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;font-size:.82rem;color:#10b981">\\u2714 Contrat sign\u00e9 le '+ds+' \u00e0 '+ts+' par {_js(nom)} {_js(prenom)}</div>';}}
+function _checkSignedOnLoad(){{var sg=localStorage.getItem('contrat_signe_{_js(nom)}');if(sg){{var sd=new Date(sg);_showSignedState(sd.toLocaleDateString('fr-FR'),sd.toLocaleTimeString('fr-FR',{{hour:'2-digit',minute:'2-digit'}}))}}else if(!_SIG_ACTIVE){{var btn=document.getElementById('btn-signer');if(btn){{btn.disabled=true;btn.style.opacity='.4'}}}}}}
+function _signerContrat(){{if(localStorage.getItem('contrat_signe_{_js(nom)}'))return;if(!_SIG_ACTIVE){{alert('Signature non activ\u00e9e');return}}if(!confirm('Signer le contrat ?\\n{_js(nom)} {_js(prenom)}\\n{dd_fmt} au {df_fmt}\\n{total} \u20ac/mois'))return;var now=new Date();var ds=now.toLocaleDateString('fr-FR');var ts=now.toLocaleTimeString('fr-FR',{{hour:'2-digit',minute:'2-digit'}});localStorage.setItem('contrat_signe_{_js(nom)}',now.toISOString());_showSignedState(ds,ts);_sendEmail('Contrat sign\u00e9 - {_js(nom)}','{_js(nom)} {_js(prenom)} a sign\u00e9 le '+ds);_contratPDF()}}
+function _envoyerCommentaire(){{var t=document.getElementById('comment-text').value.trim();if(!t)return;document.getElementById('comment-zone').style.display='none';_sendEmail('Commentaire contrat - {_js(nom)}','{_js(nom)}: '+t)}}
 function _contratPDF(){{
   if(_BAIL_PDF){{_openPdf();return;}}
   var bytes=Uint8Array.from(atob(_BAIL_B64),function(c){{return c.charCodeAt(0);}});
@@ -648,9 +653,9 @@ function _qpdf(mois,deb,fin){{
   +'<div class="logo">EL OUARDI PATRIMOINE — Bailleur privé</div>'
   +'</div>'
   +'<div class="row"><span class="label ar">المؤجر / Bailleur</span><span class="value fr">EL OUARDI Yassine</span></div>'
-  +'<div class="row"><span class="label ar">المكتري / Locataire</span><span class="value fr">{nom} {prenom}</span></div>'
-  +'<div class="row"><span class="label ar">العقار / Bien</span><span class="value fr">{bien}</span></div>'
-  +'<div class="row"><span class="label ar">العنوان / Adresse</span><span class="value fr" style="font-size:.82rem">{adresse_bien}</span></div>'
+  +'<div class="row"><span class="label ar">المكتري / Locataire</span><span class="value fr">{_js(nom)} {_js(prenom)}</span></div>'
+  +'<div class="row"><span class="label ar">العقار / Bien</span><span class="value fr">{_js(bien)}</span></div>'
+  +'<div class="row"><span class="label ar">العنوان / Adresse</span><span class="value fr" style="font-size:.82rem">{_js(adresse_bien)}</span></div>'
   +'<div class="row"><span class="label ar">الشهر / Mois</span><span class="value fr">'+mois+'</span></div>'
   +'<div class="row"><span class="label ar">الفترة / Période</span><span class="value fr">'+deb+' — '+fin+'</span></div>'
   +'<div class="montant-box">'
@@ -669,7 +674,7 @@ function _qpdf(mois,deb,fin){{
   +'<link href=\"https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap\" rel=\"stylesheet\">'
   +'<div class="sig">'
   +'<div class="sig-box"><div class="ar">توقيع المؤجر</div><div class="fr" style="font-size:.75rem">Signature du bailleur</div><span class="sig-name">Yassine EL OUARDI</span><div style="font-size:.72rem;color:#888">EL OUARDI Yassine — signé le '+today+'</div></div>'
-  +'<div class="sig-box"><div class="ar">توقيع المكتري</div><div class="fr" style="font-size:.75rem">Signature du locataire</div><div style="margin-top:25px;font-style:italic;font-weight:700">{nom} {prenom}</div></div>'
+  +'<div class="sig-box"><div class="ar">توقيع المكتري</div><div class="fr" style="font-size:.75rem">Signature du locataire</div><div style="margin-top:25px;font-style:italic;font-weight:700">{_js(nom)} {_js(prenom)}</div></div>'
   +'</div>'
   +'<div class="legal">وفق القانون رقم 67-12 المتعلق بعقود الكراء السكني — Conformément à la Loi n° 67-12 relative aux baux d\\'habitation au Maroc</div>'
   +'</div>'
